@@ -79,7 +79,7 @@ export function AdminLoginPage() {
         <form onSubmit={submitPassword} className="card mt-10 space-y-4 p-5">
           <div>
             <Label htmlFor="email">Usuario o correo</Label>
-            <Input id="email" type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Tu nombre de usuario" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input id="email" type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Usuario (admin) o tu correo" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div>
             <Label htmlFor="password">Contraseña o código</Label>

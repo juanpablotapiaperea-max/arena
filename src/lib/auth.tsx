@@ -86,8 +86,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!supabase) throw new Error('Supabase no está configurado');
         // Acepta correo o nombre de usuario (los usuarios entran con nombre y código).
         const login = email.trim();
-        const { error } = await supabase.auth.signInWithPassword({ email: login.includes('@') ? login : emailForName(login), password: password.trim() });
-        if (error) throw new Error('Usuario o contraseña incorrectos');
+        const pass = password.trim();
+        if (login.includes('@')) {
+          const { error } = await supabase.auth.signInWithPassword({ email: login, password: pass });
+          if (error) throw new Error('Usuario o contraseña incorrectos');
+          return;
+        }
+        // Usuarios creados con nombre y código.
+        const direct = await supabase.auth.signInWithPassword({ email: emailForName(login), password: pass });
+        if (!direct.error) return;
+        // El administrador entra con su nombre de usuario aunque su cuenta use su
+        // correo: el servidor lo resuelve sin mostrarlo.
+        const { data, error } = await supabase.functions.invoke('admin-users', { body: { action: 'login', name: login, password: pass } });
+        if (error || !data?.access_token) throw new Error('Usuario o contraseña incorrectos');
+        const { error: sErr } = await supabase.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+        if (sErr) throw new Error('Usuario o contraseña incorrectos');
       },
       enterDemo(role) {
         setDemoRole(role);

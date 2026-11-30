@@ -1,10 +1,37 @@
 // Gestión de usuarios del administrador: crear códigos, regenerarlos, cambiar
 // rol o club y silenciar en el chat. El código se guarda solo como hash
 // (contraseña de Supabase Auth) y se muestra una única vez.
+import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json, loginSlug, newAccessCode, requireAdmin, serviceClient, USER_EMAIL_DOMAIN } from '../_shared/admin.ts';
+
+/**
+ * Entrada del administrador con su nombre de usuario. Su cuenta usa su correo
+ * real, así que el nombre se resuelve aquí, en el servidor: el correo nunca
+ * sale hacia el navegador. Devuelve la sesión (falta el segundo factor).
+ */
+async function adminLogin(body: { name?: string; password?: string }): Promise<Response> {
+  const fail = json({ error: 'Usuario o contraseña incorrectos' }, 401);
+  const name = String(body.name ?? '').trim();
+  const password = String(body.password ?? '').trim();
+  if (!name || !password) return fail;
+  const db = serviceClient();
+  const slug = loginSlug(name);
+  const { data: admins } = await db.from('profiles').select('id,login_slug,display_name').eq('role', 'admin');
+  const match = (admins ?? []).find((a) => a.login_slug === slug || loginSlug(a.display_name ?? '') === slug);
+  if (!match) return fail;
+  const { data: u } = await db.auth.admin.getUserById(match.id);
+  const email = u?.user?.email;
+  if (!email) return fail;
+  const anon = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false } });
+  const { data, error } = await anon.auth.signInWithPassword({ email, password });
+  if (error || !data.session) return fail;
+  return json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const pre = await req.clone().json().catch(() => ({}));
+  if (pre?.action === 'login') return adminLogin(pre);
   const admin = await requireAdmin(req);
   if (admin instanceof Response) return admin;
   const db = serviceClient();
