@@ -28,10 +28,34 @@ async function adminLogin(body: { name?: string; password?: string }): Promise<R
   return json({ access_token: data.session.access_token, refresh_token: data.session.refresh_token });
 }
 
+/**
+ * "Olvidé mi contraseña" del administrador con su nombre de usuario: el enlace
+ * llega a su correo; aquí no se revela si el usuario existe ni cuál es el correo.
+ */
+async function adminRecover(body: { name?: string; redirectTo?: string }): Promise<Response> {
+  const ok = json({ ok: true });
+  const name = String(body.name ?? '').trim();
+  const site = Deno.env.get('SITE_URL') ?? 'https://arena-eight-tan.vercel.app';
+  const redirectTo = typeof body.redirectTo === 'string' && body.redirectTo.startsWith(site) ? body.redirectTo : `${site}/admin/login?nueva=1`;
+  if (!name) return ok;
+  const db = serviceClient();
+  const slug = loginSlug(name);
+  const { data: admins } = await db.from('profiles').select('id,login_slug,display_name').eq('role', 'admin');
+  const match = (admins ?? []).find((a) => a.login_slug === slug || loginSlug(a.display_name ?? '') === slug);
+  if (!match) return ok;
+  const { data: u } = await db.auth.admin.getUserById(match.id);
+  if (!u?.user?.email) return ok;
+  const anon = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false } });
+  const { error } = await anon.auth.resetPasswordForEmail(u.user.email, { redirectTo });
+  if (error) console.error('recover', error.message);
+  return ok;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   const pre = await req.clone().json().catch(() => ({}));
   if (pre?.action === 'login') return adminLogin(pre);
+  if (pre?.action === 'recover') return adminRecover(pre);
   const admin = await requireAdmin(req);
   if (admin instanceof Response) return admin;
   const db = serviceClient();
