@@ -26,8 +26,8 @@ type DMatch = Match & { experience?: boolean };
 type Speed = 'drama' | 'normal' | 'fast';
 const SPEED: Record<Speed, { label: string; perResult: number; batch: number }> = {
   drama: { label: 'Con drama', perResult: 1800, batch: 2 },
-  normal: { label: 'Normal', perResult: 800, batch: 3 },
-  fast: { label: 'Rápido', perResult: 150, batch: 6 },
+  normal: { label: 'Normal', perResult: 600, batch: 4 },
+  fast: { label: 'Rápido', perResult: 40, batch: 14 },
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -283,7 +283,7 @@ function EditionDirector({ edition }: { edition: Edition }) {
     const sp = SPEED[speed];
     try {
       for (let guard = 0; guard < 400 && !stop.current; guard++) {
-        const r = await engine<StepResult>('director.step', { editionId: edition.id, toUnit: upTo, limit: matchIds ? 6 : sp.batch, matchIds });
+        const r = await engine<StepResult>('director.step', { editionId: edition.id, toUnit: upTo, limit: matchIds ? 14 : sp.batch, matchIds });
         for (const p of r.played) {
           if (stop.current) break;
           setFeed((f) => [p, ...f].slice(0, 40));

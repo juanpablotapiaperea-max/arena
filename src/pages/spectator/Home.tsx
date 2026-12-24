@@ -50,7 +50,9 @@ export function HomePage() {
   const live = useQuery({ queryKey: ['live-matches'], queryFn: getLiveMatches, refetchInterval: 10_000 });
   const recent = useRecent(ids);
   const gala = useGala();
-  useRealtime('matches', [['live-matches'], ['recent-results']], 'status=eq.finished');
+  // Al terminar cada partido: tabla, resultados, líderes, tu equipo y la gráfica al instante.
+  useRealtime('matches', [['live-matches'], ['recent-results'], ['standings'], ['top'], ['my-team-matches'], ['my-team-top'], ['hot-players'], ['matches']], 'status=eq.finished');
+  useRealtime('edition_standings', [['standings']]);
   const [picked, setPicked] = useState<string | null>(null);
   // El torneo en juego: el del último resultado, o el que elijas.
   const active = editions.find((e) => e.id === picked) ?? editions.find((e) => e.id === recent.data?.[0]?.edition_id) ?? editions.find((e) => e.status !== 'finished') ?? editions[0];

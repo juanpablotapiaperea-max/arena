@@ -187,7 +187,7 @@ Deno.serve(async (req) => {
         return json(await longTermOdds(db, e.id));
       }
       case 'director.step':
-        return json(await directorStep(db, String(body.editionId), Number(body.toUnit ?? 9999), Math.min(6, Math.max(1, Number(body.limit ?? 3))), body.matchIds));
+        return json(await directorStep(db, String(body.editionId), Number(body.toUnit ?? 9999), Math.min(14, Math.max(1, Number(body.limit ?? 3))), body.matchIds));
       case 'director.live':
         return json(await directorGoLive(db, String(body.matchId), body.experience === undefined ? undefined : !!body.experience));
       case 'director.flag':

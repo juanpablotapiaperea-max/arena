@@ -3,7 +3,7 @@
 // Los partidos destacados no se simulan de golpe: quedan como eventos en vivo
 // pendientes, y las semifinales y finales se viven en modo experiencia.
 import { AppError, all, getSetting, q, type DB } from './db.ts';
-import { closeUnits, commitResults, loadContext, simulate, type SimContext } from './run.ts';
+import { closeUnits, commitResults, editionMatches, loadContext, simulate, updateStandings, type SimContext } from './run.ts';
 import { derbyScores, enrichTimeline } from './day.ts';
 import { newsLiveEvent } from './news.ts';
 import { DEFAULT_CALENDAR, type CalendarSettings } from './plan.ts';
@@ -139,7 +139,15 @@ export async function directorStep(db: DB, editionId: string, toUnit: number, li
     out.played.push({ id: m.id, unit: m.unit_index, home: m.home_team_id, away: m.away_team_id, hs: payload.homeScore, as: payload.awayScore, ot: payload.overtime });
   }
   await commitResults(db, payloads);
+  await refreshTable(db, editionId);
   return out;
+}
+
+/** La tabla se recalcula después de cada partido, no solo al cerrar la jornada. */
+async function refreshTable(db: DB, editionId: string) {
+  const e = await q<EditionRow>(db.from('editions').select('*').eq('id', editionId).single());
+  if (e.status === 'finished') return;
+  await updateStandings(db, e, await editionMatches(db, editionId));
 }
 
 /** Arranca un partido en vivo ahora (destacado o elegido por el administrador). */
@@ -191,6 +199,7 @@ export async function finishDirectorLives(db: DB): Promise<number> {
     }
     const payload = secret.pending_result;
     await commitResults(db, [payload]);
+    await refreshTable(db, payload.editionId).catch(() => undefined);
     const m = await q<MatchDb>(db.from('matches').select(MATCH_COLS).eq('id', l.id).single());
     const e = await q<EditionRow>(db.from('editions').select('*').eq('id', m.edition_id).single());
     const names = new Map(payload.players.map((p) => [p.playerId, p.name ?? '']));
