@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { buildLineup, DEFAULT_ENGINE_SETTINGS, type EnginePlayer } from '@shared/engine';
@@ -7,7 +7,7 @@ import { useHistoricalRanking, usePlayers, useTeams } from '@/lib/hooks';
 import { POSITION_SHORT, type Player } from '@/lib/types';
 import { textOn } from '@/lib/theme';
 import { Crest } from '@/components/Crest';
-import { Badge, ErrorBox, RatingBar, SectionTitle, Spinner, Stat, money } from '@/components/ui';
+import { Badge, ErrorBox, RatingBar, SectionTitle, Spinner, Stat, cn, money } from '@/components/ui';
 import { useQuery } from '@tanstack/react-query';
 import { DEMO_MODE, db } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
@@ -99,6 +99,8 @@ export function TeamDetailPage() {
         </section>
       )}
 
+      <SeasonStats teamId={team.id} />
+
       {players.isLoading ? (
         <Spinner />
       ) : lineup ? (
@@ -161,18 +163,20 @@ function PlayerRow({ p, sub = false, reserve = false }: { p?: Player; sub?: bool
     <div className="flex items-center gap-2 py-1">
       <span className="w-7 text-right font-display text-lg font-bold text-muted tabular">{p.number}</span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 truncate text-sm font-medium">
-          <Link to={`/jugadores/${p.id}`} className="truncate hover:underline">
-            {p.first_name} {p.last_name}
-          </Link>
-          {sub && <Badge>Suplente</Badge>}
-          {reserve && <Badge>Reserva</Badge>}
-          {p.injury_days > 0 && <Badge tone="loss">Lesionado · {p.injury_days} {p.injury_days === 1 ? 'partido' : 'partidos'}</Badge>}
-        </div>
-        <div className="flex items-center gap-2 text-[11px] text-muted">
+        <Link to={`/jugadores/${p.id}`} className="block truncate text-sm font-medium hover:underline">
+          {p.first_name} {p.last_name}
+        </Link>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
           <span>{POSITION_SHORT[p.position]}</span>
           <span>{p.age} años</span>
           <span>{money(p.salary)}</span>
+          {sub && <span className="rounded bg-surface-2 px-1.5 py-px font-semibold uppercase text-fg">Suplente</span>}
+          {reserve && <span className="rounded bg-surface-2 px-1.5 py-px font-semibold uppercase text-fg">Reserva</span>}
+          {p.injury_days > 0 && (
+            <span className="rounded bg-loss/20 px-1.5 py-px font-semibold uppercase text-loss">
+              Lesionado · {p.injury_days} {p.injury_days === 1 ? 'partido' : 'partidos'}
+            </span>
+          )}
         </div>
       </div>
       <div className="w-16">
@@ -180,5 +184,165 @@ function PlayerRow({ p, sub = false, reserve = false }: { p?: Player; sub?: bool
         <RatingBar value={p.rating} />
       </div>
     </div>
+  );
+}
+
+interface SeasonRow {
+  player_id: string;
+  edition_id: string;
+  gp: number;
+  goals: number;
+  assists: number;
+  plus_minus: number;
+  mvps: number;
+  shots: number;
+  pim: number;
+  goalie_gp: number;
+  wins: number;
+  shutouts: number;
+  saves: number;
+  goals_against: number;
+}
+
+/** Estadísticas de los jugadores del equipo en la temporada en curso, por competición o todas juntas. */
+function SeasonStats({ teamId }: { teamId: string }) {
+  const [comp, setComp] = useState<string>('all');
+  const [sort, setSort] = useState<'pts' | 'goals' | 'assists' | 'gp' | 'pm'>('pts');
+  const data = useQuery({
+    queryKey: ['team-season-stats', teamId],
+    enabled: !DEMO_MODE,
+    queryFn: async () => {
+      const season = (await db().from('seasons').select('id,number').eq('status', 'active').single()).data as { id: string; number: number } | null;
+      if (!season) return null;
+      const eds = ((await db().from('editions').select('id,name').eq('season_id', season.id)).data ?? []) as { id: string; name: string }[];
+      if (!eds.length) return { season, eds, rows: [] as SeasonRow[], names: new Map<string, { name: string; number: number; position: string }>() };
+      const rows = ((await db()
+        .from('player_edition_stats')
+        .select('player_id,edition_id,gp,goals,assists,plus_minus,mvps,shots,pim,goalie_gp,wins,shutouts,saves,goals_against')
+        .eq('team_id', teamId)
+        .in('edition_id', eds.map((e) => e.id))).data ?? []) as SeasonRow[];
+      const ids = [...new Set(rows.map((r) => r.player_id))];
+      const ps = ids.length ? (((await db().from('players').select('id,first_name,last_name,number,position').in('id', ids)).data ?? []) as { id: string; first_name: string; last_name: string; number: number; position: string }[]) : [];
+      const names = new Map(ps.map((p) => [p.id, { name: `${p.first_name} ${p.last_name}`, number: p.number, position: p.position }]));
+      return { season, eds: eds.filter((e) => rows.some((r) => r.edition_id === e.id)), rows, names };
+    },
+    refetchInterval: 30_000,
+  });
+  const d = data.data;
+  const agg = useMemo(() => {
+    const m = new Map<string, SeasonRow>();
+    for (const r of d?.rows ?? []) {
+      if (comp !== 'all' && r.edition_id !== comp) continue;
+      const x = m.get(r.player_id) ?? { ...r, gp: 0, goals: 0, assists: 0, plus_minus: 0, mvps: 0, shots: 0, pim: 0, goalie_gp: 0, wins: 0, shutouts: 0, saves: 0, goals_against: 0 };
+      for (const k of ['gp', 'goals', 'assists', 'plus_minus', 'mvps', 'shots', 'pim', 'goalie_gp', 'wins', 'shutouts', 'saves', 'goals_against'] as const) x[k] += r[k];
+      m.set(r.player_id, x);
+    }
+    return [...m.values()];
+  }, [d, comp]);
+  if (data.isLoading || !d) return null;
+  if (!d.rows.length) return null;
+  const goalies = agg.filter((r) => d.names.get(r.player_id)?.position === 'G' && r.goalie_gp > 0);
+  const key = (r: SeasonRow) => (sort === 'pts' ? r.goals + r.assists : sort === 'pm' ? r.plus_minus : r[sort]);
+  const skaters = agg.filter((r) => !goalies.includes(r)).sort((a, b) => key(b) - key(a) || b.goals - a.goals);
+  const th = 'px-2 py-2 text-right font-semibold';
+  const sortBtn = (k: typeof sort, label: string) => (
+    <th className={th}>
+      <button onClick={() => setSort(k)} className={cn('focus-ring rounded uppercase', sort === k ? 'text-primary' : '')}>
+        {label}
+      </button>
+    </th>
+  );
+  return (
+    <section>
+      <SectionTitle>Estadísticas · Temporada {d.season.number}</SectionTitle>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {[{ id: 'all', name: 'Todas' }, ...d.eds].map((e) => (
+          <button key={e.id} onClick={() => setComp(e.id)} aria-pressed={comp === e.id} className={cn('focus-ring min-h-9 rounded-full border px-3 text-xs font-semibold', comp === e.id ? 'border-primary bg-primary/15 text-fg' : 'border-line text-muted hover:text-fg')}>
+            {e.name.split(' · ')[0]}
+          </button>
+        ))}
+      </div>
+      <div className="card overflow-x-auto">
+        <table className="w-full text-sm tabular">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr className="border-b border-line">
+              <th className="px-3 py-2 text-left font-semibold">Jugador</th>
+              {sortBtn('gp', 'PJ')}
+              {sortBtn('goals', 'G')}
+              {sortBtn('assists', 'A')}
+              {sortBtn('pts', 'Pts')}
+              {sortBtn('pm', '+/-')}
+              <th className={th}>MVP</th>
+              <th className={th}>Tiros</th>
+            </tr>
+          </thead>
+          <tbody>
+            {skaters.map((r, i) => {
+              const n = d.names.get(r.player_id);
+              return (
+                <tr key={r.player_id} className="border-b border-line/50 last:border-0">
+                  <td className="px-3 py-2">
+                    <span className="flex items-center gap-2">
+                      <span className={cn('w-5 text-right font-display font-bold', i < 3 ? 'text-yellow-300' : 'text-muted')}>{i + 1}</span>
+                      <Link to={`/jugadores/${r.player_id}`} className="truncate font-medium hover:underline">
+                        {n?.name ?? 'Jugador'}
+                      </Link>
+                      <span className="text-[11px] text-muted">{n ? POSITION_SHORT[n.position as keyof typeof POSITION_SHORT] : ''}</span>
+                    </span>
+                  </td>
+                  <td className="px-2 py-2 text-right">{r.gp}</td>
+                  <td className="px-2 py-2 text-right">{r.goals}</td>
+                  <td className="px-2 py-2 text-right">{r.assists}</td>
+                  <td className="px-2 py-2 text-right font-bold">{r.goals + r.assists}</td>
+                  <td className={cn('px-2 py-2 text-right', r.plus_minus > 0 ? 'text-win' : r.plus_minus < 0 ? 'text-loss' : '')}>{r.plus_minus > 0 ? `+${r.plus_minus}` : r.plus_minus}</td>
+                  <td className="px-2 py-2 text-right">{r.mvps}</td>
+                  <td className="px-2 py-2 text-right text-muted">{r.shots}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {goalies.length > 0 && (
+        <div className="card mt-3 overflow-x-auto">
+          <table className="w-full text-sm tabular">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-line">
+                <th className="px-3 py-2 text-left font-semibold">Portero</th>
+                <th className={th}>PJ</th>
+                <th className={th}>Victorias</th>
+                <th className={th}>En cero</th>
+                <th className={th}>Atajadas</th>
+                <th className={th}>% Ataj.</th>
+                <th className={th}>GC/PJ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {goalies
+                .sort((a, b) => b.goalie_gp - a.goalie_gp)
+                .map((r) => {
+                  const n = d.names.get(r.player_id);
+                  const sv = r.saves + r.goals_against > 0 ? (r.saves / (r.saves + r.goals_against)) * 100 : 0;
+                  return (
+                    <tr key={r.player_id} className="border-b border-line/50 last:border-0">
+                      <td className="px-3 py-2">
+                        <Link to={`/jugadores/${r.player_id}`} className="font-medium hover:underline">
+                          {n?.name ?? 'Portero'}
+                        </Link>
+                      </td>
+                      <td className="px-2 py-2 text-right">{r.goalie_gp}</td>
+                      <td className="px-2 py-2 text-right">{r.wins}</td>
+                      <td className="px-2 py-2 text-right">{r.shutouts}</td>
+                      <td className="px-2 py-2 text-right">{r.saves}</td>
+                      <td className="px-2 py-2 text-right font-bold">{sv ? sv.toFixed(1) : '—'}</td>
+                      <td className="px-2 py-2 text-right">{r.goalie_gp ? (r.goals_against / r.goalie_gp).toFixed(2) : '—'}</td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }
