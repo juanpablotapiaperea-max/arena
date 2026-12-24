@@ -211,7 +211,7 @@ export function MyClubPage() {
                 <span className="flex-1 truncate">
                   {p.first_name} {p.last_name}
                 </span>
-                {p.injury_days > 0 && <Badge tone="loss">{p.injury_days}d</Badge>}
+                {p.injury_days > 0 && <Badge tone="loss">Lesión · {p.injury_days} PJ</Badge>}
                 <span className="text-xs text-muted">{p.contract_years}t</span>
                 <span className="w-8 text-right font-display font-bold tabular">{p.rating}</span>
               </li>

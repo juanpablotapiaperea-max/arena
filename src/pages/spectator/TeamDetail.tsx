@@ -133,22 +133,41 @@ export function TeamDetailPage() {
               ))}
             </div>
           </div>
+          {(() => {
+            // Quien no está en la alineación: lesionados y reserva.
+            const inLineup = new Set([lineup.goalie.id, lineup.backupGoalie?.id, ...lineup.pairs.flat().map((x) => x.id), ...lineup.lines.flat().map((x) => x.id)]);
+            const out = (players.data ?? []).filter((p) => !inLineup.has(p.id)).sort((a, b) => b.injury_days - a.injury_days || b.rating - a.rating);
+            if (!out.length) return null;
+            return (
+              <div className="card mt-3 p-3">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Fuera de la alineación</h3>
+                <div className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {out.map((p) => (
+                    <PlayerRow key={p.id} p={p} reserve={p.injury_days <= 0} />
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         </section>
       ) : null}
     </div>
   );
 }
 
-function PlayerRow({ p, sub = false }: { p?: Player; sub?: boolean }) {
+function PlayerRow({ p, sub = false, reserve = false }: { p?: Player; sub?: boolean; reserve?: boolean }) {
   if (!p) return null;
   return (
     <div className="flex items-center gap-2 py-1">
       <span className="w-7 text-right font-display text-lg font-bold text-muted tabular">{p.number}</span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 truncate text-sm font-medium">
-          {p.first_name} {p.last_name}
+          <Link to={`/jugadores/${p.id}`} className="truncate hover:underline">
+            {p.first_name} {p.last_name}
+          </Link>
           {sub && <Badge>Suplente</Badge>}
-          {p.injury_days > 0 && <Badge tone="loss">Lesión {p.injury_days}d</Badge>}
+          {reserve && <Badge>Reserva</Badge>}
+          {p.injury_days > 0 && <Badge tone="loss">Lesionado · {p.injury_days} {p.injury_days === 1 ? 'partido' : 'partidos'}</Badge>}
         </div>
         <div className="flex items-center gap-2 text-[11px] text-muted">
           <span>{POSITION_SHORT[p.position]}</span>
