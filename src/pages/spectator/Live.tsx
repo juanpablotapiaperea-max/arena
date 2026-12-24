@@ -30,6 +30,7 @@ import { Crest } from '@/components/Crest';
 import { Badge, Button, SectionTitle, Spinner, cn } from '@/components/ui';
 import { Countdown, EmptyState, LiveBadge, MatchContextBadge, Score, fmtTime, useNow } from '@/components/game';
 import { textOn } from '@/lib/theme';
+import { ExperienceLayer } from '@/components/Experience';
 
 
 export function LiveIndexPage() {
@@ -161,6 +162,15 @@ export function LiveMatchPage() {
   const shots = { home: events.filter((e) => (e.type === 'shot' || e.type === 'goal') && e.side === 'home').length, away: events.filter((e) => (e.type === 'shot' || e.type === 'goal') && e.side === 'away').length };
   const pens = { home: events.filter((e) => e.type === 'penalty' && e.side === 'home').length, away: events.filter((e) => e.type === 'penalty' && e.side === 'away').length };
 
+  // Al terminar, se trae el resultado oficial (MVP incluido).
+  useEffect(() => {
+    if (finished && m && m.status !== 'finished') {
+      const t = setTimeout(() => match.refetch(), 4000);
+      return () => clearTimeout(t);
+    }
+  }, [finished, m?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exp = !!m?.experience;
+
   // Animación y avisos de gol.
   useEffect(() => {
     if (seenGoals.current === -1) {
@@ -171,6 +181,7 @@ export function LiveMatchPage() {
       const g = goals[goals.length - 1];
       seenGoals.current = goals.length;
       const team = g.side === 'home' ? home : away;
+      if (exp) return; // el modo experiencia tiene su propia celebración
       setGoalFlash({ side: g.side!, name: g.player?.name });
       setTimeout(() => setGoalFlash(null), 2600);
       say(`¡Gol de ${team?.name}! ${g.player?.name ?? ''}. ${g.data?.score?.join(' a ')}`, true);
@@ -182,7 +193,7 @@ export function LiveMatchPage() {
   }, [goals.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (finished && m && !prefs.reduceMotion && m.is_final && seenGoals.current >= 0) {
+    if (finished && m && !exp && !prefs.reduceMotion && m.is_final && seenGoals.current >= 0) {
       const w = (m.home_score ?? 0) > (m.away_score ?? 0) ? home : away;
       if (w) confetti({ particleCount: 160, spread: 100, origin: { y: 0.3 }, colors: [w.primary_color, w.secondary_color, '#ffd700'] });
     }
@@ -211,6 +222,7 @@ export function LiveMatchPage() {
   return (
     <div className="space-y-4">
       <BackLink />
+      {exp && <ExperienceLayer m={m} home={home} away={away} elapsed={elapsed} finished={finished} goals={goals} events={events} />}
 
       {/* Marcador */}
       <section

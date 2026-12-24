@@ -73,7 +73,8 @@ export function teamRatings(lineup: Lineup, settings: EngineSettings, gamesToday
   const defense = lineup.pairs.reduce((s, pair, i) => s + avg(pair) * (pw[i] ?? 0), 0);
   const goalie = r(lineup.goalie);
 
-  const fatigue = Math.max(0, 1 - Math.max(0, gamesToday) * settings.fatiguePerExtraGame);
+  // El cansancio cuenta los partidos de las últimas 2 horas y resta como máximo 10%.
+  const fatigue = Math.max(0.9, 1 - Math.max(0, gamesToday) * settings.fatiguePerExtraGame);
   return { attack: attack * fatigue, defense: defense * fatigue, goalie: goalie * fatigue };
 }
 

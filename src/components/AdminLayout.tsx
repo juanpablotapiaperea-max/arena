@@ -8,7 +8,7 @@ import {
   Crown,
   MonitorPlay,
   BookLock,
-  CalendarRange,
+  Clapperboard,
   Coins,
   Flag,
   Hammer,
@@ -30,7 +30,7 @@ import { cn } from './ui';
 
 export const ADMIN_MODULES = [
   { to: '/admin', label: 'Centro de mando', icon: Activity, end: true },
-  { to: '/admin/planificador', label: 'Planificador semanal', icon: CalendarRange },
+  { to: '/admin/director', label: 'Modo director', icon: Clapperboard },
   { to: '/admin/competiciones', label: 'Constructor de competiciones', icon: Hammer },
   { to: '/admin/equipos', label: 'Equipos y jugadores', icon: Users },
   { to: '/admin/eventos', label: 'Eventos', icon: Sparkles },
@@ -39,6 +39,7 @@ export const ADMIN_MODULES = [
   { to: '/admin/economia', label: 'Economía y apuestas', icon: Coins },
   { to: '/admin/prensa', label: 'Prensa', icon: Newspaper },
   { to: '/admin/ranking', label: 'Ranking', icon: Trophy },
+  { to: '/admin/gala', label: 'Gala del Balón de Oro', icon: Crown },
   { to: '/admin/premios', label: 'Premios y Balón de Oro', icon: Crown },
   { to: '/admin/cierre', label: 'Cierre de temporada', icon: Flag },
   { to: '/admin/bitacora', label: 'Bitácora privada', icon: BookLock },

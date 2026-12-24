@@ -3,6 +3,7 @@
 import { AppError, q, serviceClient, userClient } from './db.ts';
 import { createEdition } from './season.ts';
 import { addBlock, createDay, deleteDay, generatePlan, getPlan, mergeDays, moveBlock, publishDay, removeBlock, setPlayoffStart, unplanned } from './plan.ts';
+import { directorFlag, directorGoLive, directorStep } from './director.ts';
 import { cancelItem, closeDay, compactDay, resequenceLives, dayStatus, forceItem, pauseDay, resumeDay, setMatchEvent, shiftItem, startDay, tick } from './day.ts';
 import { longTermOdds, oddsForMatch, placeBet } from './bets.ts';
 import { simulateUnitNow, snapshotProbabilities, editionMatches } from './run.ts';
@@ -22,6 +23,9 @@ const cors = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const ADMIN = new Set([
+  'director.step',
+  'director.live',
+  'director.flag',
   'season.createEdition',
   'season.createEditions',
   'plan.get',
@@ -182,6 +186,12 @@ Deno.serve(async (req) => {
         await snapshotProbabilities(db, e, await editionMatches(db, e.id), teams, true);
         return json(await longTermOdds(db, e.id));
       }
+      case 'director.step':
+        return json(await directorStep(db, String(body.editionId), Number(body.toUnit ?? 9999), Math.min(6, Math.max(1, Number(body.limit ?? 3))), body.matchIds));
+      case 'director.live':
+        return json(await directorGoLive(db, String(body.matchId), body.experience === undefined ? undefined : !!body.experience));
+      case 'director.flag':
+        return json(await directorFlag(db, String(body.matchId), { featured: body.featured, experience: body.experience }));
       case 'tick':
         return json(await tick(db));
       case 'odds.match':

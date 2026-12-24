@@ -52,6 +52,7 @@ const SIDE_GROUPS = (owner: boolean): { title: string; tabs: Tab[] }[] => [
     title: 'Datos',
     tabs: [
       { to: '/estadisticas', label: 'Estadísticas', icon: BarChart3 },
+      { to: '/gala', label: 'Gala', icon: Crown },
       { to: '/balon-de-oro', label: 'Balón de Oro', icon: Crown },
       { to: '/top-historico', label: 'Top histórico', icon: Medal },
       { to: '/equipos', label: 'Equipos', icon: Users },
@@ -67,6 +68,7 @@ const MORE_TABS = [
   { to: '/noticias', label: 'Noticias', icon: Newspaper },
   { to: '/chismes', label: 'Chismes', icon: Heart },
   { to: '/mercado', label: 'Mercado y draft', icon: Repeat },
+  { to: '/gala', label: 'Gala', icon: Crown },
   { to: '/balon-de-oro', label: 'Balón de Oro', icon: Crown },
   { to: '/top-historico', label: 'Top histórico', icon: Medal },
   { to: '/equipos', label: 'Equipos', icon: Users },

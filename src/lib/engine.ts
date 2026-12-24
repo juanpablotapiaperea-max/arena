@@ -98,6 +98,7 @@ export interface Match {
   mvp_player_id: string | null;
   started_at: string | null;
   finished_at: string | null;
+  experience?: boolean;
 }
 
 export interface Standing {

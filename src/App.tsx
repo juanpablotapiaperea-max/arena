@@ -41,6 +41,9 @@ const SettingsAdmin = named(
   "SettingsAdmin",
 );
 const Planner = named(() => import("@/pages/admin/Planner"), "Planner");
+const Director = named(() => import("@/pages/admin/Director"), "Director");
+const GalaAdmin = named(() => import("@/pages/admin/GalaAdmin"), "GalaAdmin");
+const GalaPage = named(() => import("@/pages/spectator/Gala"), "GalaPage");
 const CompetitionsAdmin = named(
   () => import("@/pages/admin/CompetitionsAdmin"),
   "CompetitionsAdmin",
@@ -142,6 +145,8 @@ export default function App() {
           <Route path="bitacora" element={<LogAdmin />} />
           <Route path="configuracion" element={<SettingsAdmin />} />
           <Route path="planificador" element={<Planner />} />
+          <Route path="director" element={<Director />} />
+          <Route path="gala" element={<GalaAdmin />} />
           <Route path="competiciones" element={<CompetitionsAdmin />} />
           <Route path="eventos" element={<EventsAdmin />} />
           <Route path="mercado" element={<MarketAdmin />} />
@@ -172,6 +177,7 @@ export default function App() {
           <Route path="board" element={<BoardPage />} />
           <Route path="balon-de-oro" element={<BalonOroPage />} />
           <Route path="top-historico" element={<LegendsPage />} />
+          <Route path="gala" element={<GalaPage />} />
           <Route path="mercado" element={<MarketPage />} />
           <Route path="mi-club" element={<MyClubPage />} />
           <Route path="equipos" element={<TeamsPage />} />

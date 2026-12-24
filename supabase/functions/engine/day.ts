@@ -3,6 +3,7 @@
 import { AppError, all, getSetting, insertMany, q, type DB } from './db.ts';
 import { closeUnits, commitResults, editionMatches, loadContext, simulate, type SimPayload } from './run.ts';
 import { newsDay, newsLiveEvent } from './news.ts';
+import { finishDirectorLives } from './director.ts';
 import { DEFAULT_CALENDAR, enforcePlayoffStart, type CalendarSettings } from './plan.ts';
 import { MATCH_COLS, type DayRow, type EditionRow, type MatchDb, type ScheduleItem } from './types.ts';
 import type { Unit } from '../../../shared/competition/edition.ts';
@@ -20,7 +21,7 @@ interface Block {
 }
 
 /** Detector de derbis: puntaje 0-100 (sección 3). */
-async function derbyScores(db: DB, ms: MatchDb[], editions: Map<string, EditionRow>): Promise<Map<string, { score: number; name: string }>> {
+export async function derbyScores(db: DB, ms: MatchDb[], editions: Map<string, EditionRow>): Promise<Map<string, { score: number; name: string }>> {
   const out = new Map<string, { score: number; name: string }>();
   if (!ms.length) return out;
   const cal = { ...DEFAULT_CALENDAR, ...(await getSetting<Partial<CalendarSettings> & { derbyWeights?: Record<string, number> }>(db, 'calendar', {})) };
@@ -495,7 +496,7 @@ async function startLive(db: DB, item: ScheduleItem): Promise<void> {
 }
 
 /** Agrega nombres y números a la línea de tiempo para mostrarla sin más consultas. */
-function enrichTimeline(events: { playerId?: string; data?: Record<string, unknown> }[], p: SimPayload) {
+export function enrichTimeline(events: { playerId?: string; data?: Record<string, unknown> }[], p: SimPayload) {
   const byId = new Map(p.players.map((x) => [x.playerId, { name: x.name, number: x.number }]));
   return events.map((ev) => ({
     ...ev,
@@ -567,12 +568,17 @@ async function tickInner(db: DB, budgetMs: number, t: number) {
     console.error('autoStart', e);
     return null;
   });
+  const directorDone = await finishDirectorLives(db).catch((e) => {
+    console.error('finishDirectorLives', e);
+    return 0;
+  });
   const orphaned = await scheduleOrphans(db).catch((e) => {
     console.error('scheduleOrphans', e);
     return 0;
   });
   const days = await q<DayRow[]>(db.from('competition_days').select('*').eq('status', 'running'));
   const log: string[] = orphaned ? [`huérfanos:${orphaned}`] : [];
+  if (directorDone) log.push(`vivos:${directorDone}`);
   for (const day of days) {
     // Eventos en vivo que ya terminaron.
     const running = await q<ScheduleItem[]>(db.from('schedule_items').select('*').eq('day_id', day.id).eq('status', 'running'));
