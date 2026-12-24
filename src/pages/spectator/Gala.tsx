@@ -1,7 +1,8 @@
 // Gala del Balón de Oro para los espectadores: en vivo, sincronizada con lo que
 // conduce el administrador; al terminar queda la lista de ganadores.
+import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Crown } from 'lucide-react';
+import { Crown, Maximize } from 'lucide-react';
 import { db } from '@/lib/supabase';
 import { useGala } from '@/lib/gala';
 import { GalaStage } from '@/components/GalaStage';
@@ -9,6 +10,13 @@ import { Spinner } from '@/components/ui';
 
 export function GalaPage() {
   const gala = useGala();
+  const stage = useRef<HTMLDivElement>(null);
+  const full = () => {
+    const el = stage.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null;
+    if (!el) return;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => undefined);
+    else el.webkitRequestFullscreen?.();
+  };
   const season = useQuery({
     queryKey: ['season-number', gala.data?.season_id],
     enabled: !!gala.data,
@@ -25,12 +33,19 @@ export function GalaPage() {
     );
   return (
     <div className="space-y-3">
-      {gala.data.status === 'live' && (
-        <div className="flex items-center gap-2 text-sm font-semibold text-live">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-live" aria-hidden /> En vivo
-        </div>
-      )}
-      <GalaStage gala={gala.data} seasonNumber={season.data} />
+      <div className="flex items-center gap-2">
+        {gala.data.status === 'live' && (
+          <span className="flex items-center gap-2 text-sm font-semibold text-live">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-live" aria-hidden /> En vivo
+          </span>
+        )}
+        <button onClick={full} className="focus-ring ml-auto inline-flex items-center gap-1.5 rounded-xl bg-surface-2 px-3 py-2 text-sm font-semibold">
+          <Maximize size={15} aria-hidden /> Pantalla completa
+        </button>
+      </div>
+      <div ref={stage} className="overflow-y-auto bg-[#07060a]">
+        <GalaStage gala={gala.data} seasonNumber={season.data} />
+      </div>
     </div>
   );
 }

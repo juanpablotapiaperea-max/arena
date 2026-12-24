@@ -44,6 +44,8 @@ const Planner = named(() => import("@/pages/admin/Planner"), "Planner");
 const Director = named(() => import("@/pages/admin/Director"), "Director");
 const GalaAdmin = named(() => import("@/pages/admin/GalaAdmin"), "GalaAdmin");
 const GalaPage = named(() => import("@/pages/spectator/Gala"), "GalaPage");
+const PlayerPage = named(() => import("@/pages/spectator/Player"), "PlayerPage");
+const HomePage = named(() => import("@/pages/spectator/Home"), "HomePage");
 const CompetitionsAdmin = named(
   () => import("@/pages/admin/CompetitionsAdmin"),
   "CompetitionsAdmin",
@@ -164,7 +166,8 @@ export default function App() {
             </RequireUser>
           }
         >
-          <Route index element={<TodayPage />} />
+          <Route index element={<HomePage />} />
+          <Route path="hoy" element={<TodayPage />} />
           <Route path="en-vivo" element={<LiveIndexPage />} />
           <Route path="en-vivo/:id" element={<LiveMatchPage />} />
           <Route path="competiciones" element={<CompetitionsPage />} />
@@ -178,6 +181,7 @@ export default function App() {
           <Route path="balon-de-oro" element={<BalonOroPage />} />
           <Route path="top-historico" element={<LegendsPage />} />
           <Route path="gala" element={<GalaPage />} />
+          <Route path="jugadores/:id" element={<PlayerPage />} />
           <Route path="mercado" element={<MarketPage />} />
           <Route path="mi-club" element={<MyClubPage />} />
           <Route path="equipos" element={<TeamsPage />} />

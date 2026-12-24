@@ -15,7 +15,7 @@ import { Brand } from '@/pages/Login';
 import { cn } from './ui';
 
 const MAIN_TABS: { to: string; label: string; icon: typeof CalendarDays; end?: boolean }[] = [
-  { to: '/', label: 'Hoy', icon: CalendarDays, end: true },
+  { to: '/', label: 'Inicio', icon: CalendarDays, end: true },
   { to: '/en-vivo', label: 'En vivo', icon: Radio },
   { to: '/competiciones', label: 'Competiciones', icon: Trophy },
   { to: '/mi-equipo', label: 'Mi equipo', icon: Shield },
@@ -26,7 +26,7 @@ const SIDE_GROUPS = (owner: boolean): { title: string; tabs: Tab[] }[] => [
   {
     title: 'Partidos',
     tabs: [
-      { to: '/', label: 'Hoy', icon: CalendarDays, end: true },
+      { to: '/', label: 'Inicio', icon: CalendarDays, end: true },
       { to: '/en-vivo', label: 'En vivo', icon: Radio },
       { to: '/board', label: 'Board en vivo', icon: MonitorPlay },
       { to: '/competiciones', label: 'Competiciones', icon: Trophy },

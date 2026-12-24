@@ -378,7 +378,7 @@ function History() {
                       {t && <Crest team={t} size={44} />}
                       <div className="min-w-0">
                         <div className="line-clamp-2 break-words font-display text-xl font-bold uppercase leading-tight">
-                          {r.first_name} {r.last_name}
+                          <Link to={`/jugadores/${r.player_id}`} className="hover:underline">{r.first_name} {r.last_name}</Link>
                         </div>
                         <div className="truncate text-xs text-muted">
                           {t?.name ?? "—"} · {posLabel(r.pos)}
@@ -489,7 +489,7 @@ function LegendItem({
           {t && <Crest team={t} size={36} />}
           <div className="min-w-0">
             <div className="line-clamp-2 break-words font-display text-lg font-bold uppercase leading-tight">
-              {r.first_name} {r.last_name}
+              <Link to={`/jugadores/${r.player_id}`} className="hover:underline">{r.first_name} {r.last_name}</Link>
             </div>
             <div className="text-xs text-muted">
               {t ? (

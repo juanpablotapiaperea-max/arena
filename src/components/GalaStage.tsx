@@ -111,7 +111,7 @@ function Reveal({ n, team, title, big }: { n: GalaNominee; team?: Team; title: s
       <Heading kicker={title} title={open ? (big ? '¡Balón de Oro!' : '¡Ganador!') : 'Y el ganador es…'} />
       <AnimatePresence mode="wait">
         {!open ? (
-          <motion.div key="env" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: [1, 1.06, 1], opacity: 1 }} exit={{ scale: 1.6, opacity: 0 }} transition={{ duration: 1.1, repeat: Infinity }} className="grid h-40 w-64 place-items-center rounded-2xl border-2 border-yellow-300/70 bg-gradient-to-br from-yellow-200 via-yellow-500 to-yellow-800 shadow-[0_0_80px_#facc1566]">
+          <motion.div key="env" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: [1, 1.06, 1], opacity: 1 }} exit={{ scale: 1.6, opacity: 0, transition: { duration: 0.35 } }} transition={{ duration: 1.1, repeat: Infinity }} className="grid h-40 w-64 place-items-center rounded-2xl border-2 border-yellow-300/70 bg-gradient-to-br from-yellow-200 via-yellow-500 to-yellow-800 shadow-[0_0_80px_#facc1566]">
             <Crown size={48} className="text-yellow-950" aria-hidden />
           </motion.div>
         ) : (

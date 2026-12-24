@@ -60,7 +60,7 @@ export function LiveIndexPage() {
               El siguiente evento es <b>{next.label}</b> en <Countdown to={next.scheduled_at} className="font-semibold text-fg" />.
             </>
           ) : (
-            'Los derbis, cuartos, semifinales y finales se transmiten aquí en vivo durante el día de competencia.'
+            'Los clásicos, semifinales y finales se transmiten aquí en vivo; las grandes, en modo experiencia.'
           )}
         </EmptyState>
       )}
