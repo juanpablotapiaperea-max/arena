@@ -17,7 +17,7 @@ export interface AwardRow {
   id: string;
   season_id: string | null;
   edition_id: string | null;
-  kind: 'top_scorer' | 'top_assists' | 'mvp' | 'best_goalie' | 'balon_oro';
+  kind: 'top_scorer' | 'top_assists' | 'mvp' | 'best_goalie' | 'balon_oro' | 'gala';
   player_id: string | null;
   team_id: string | null;
   value: number | null;
@@ -25,8 +25,8 @@ export interface AwardRow {
   created_at: string;
 }
 
-const KIND_ICON = { top_scorer: Goal, top_assists: Handshake, mvp: Star, best_goalie: Shield, balon_oro: Crown } as const;
-const KIND_COLOR = { top_scorer: '#f97316', top_assists: '#38bdf8', mvp: '#a855f7', best_goalie: '#22c55e', balon_oro: '#facc15' } as const;
+const KIND_ICON = { top_scorer: Goal, top_assists: Handshake, mvp: Star, best_goalie: Shield, balon_oro: Crown, gala: Award } as const;
+const KIND_COLOR = { top_scorer: '#f97316', top_assists: '#38bdf8', mvp: '#a855f7', best_goalie: '#22c55e', balon_oro: '#facc15', gala: '#eab308' } as const;
 
 type NameInfo = { name: string; number: number; position: string; team: string | null };
 
@@ -211,10 +211,11 @@ function Plaque({ icon: Icon, title, stat, unit, player, team }: { icon: typeof 
 }
 
 function AwardLine({ a, player }: { a: AwardRow; player?: string }) {
-  const Icon = KIND_ICON[a.kind];
+  // Un tipo de premio nuevo nunca debe tumbar la página.
+  const Icon = KIND_ICON[a.kind] ?? Award;
   return (
     <li className="flex items-center gap-3 rounded-xl bg-surface-2 p-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ background: `${KIND_COLOR[a.kind]}22`, color: KIND_COLOR[a.kind] }}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full" style={{ background: `${KIND_COLOR[a.kind] ?? '#eab308'}22`, color: KIND_COLOR[a.kind] ?? '#eab308' }}>
         <Icon size={20} aria-hidden />
       </span>
       <span className="min-w-0">
