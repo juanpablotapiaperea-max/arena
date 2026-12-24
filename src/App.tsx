@@ -42,6 +42,7 @@ const SettingsAdmin = named(
 );
 const Planner = named(() => import("@/pages/admin/Planner"), "Planner");
 const Director = named(() => import("@/pages/admin/Director"), "Director");
+const PlayerCreator = named(() => import("@/pages/admin/PlayerCreator"), "PlayerCreator");
 const GalaAdmin = named(() => import("@/pages/admin/GalaAdmin"), "GalaAdmin");
 const GalaPage = named(() => import("@/pages/spectator/Gala"), "GalaPage");
 const PlayerPage = named(() => import("@/pages/spectator/Player"), "PlayerPage");
@@ -148,6 +149,7 @@ export default function App() {
           <Route path="configuracion" element={<SettingsAdmin />} />
           <Route path="planificador" element={<Planner />} />
           <Route path="director" element={<Director />} />
+          <Route path="crear-jugador" element={<PlayerCreator />} />
           <Route path="gala" element={<GalaAdmin />} />
           <Route path="competiciones" element={<CompetitionsAdmin />} />
           <Route path="eventos" element={<EventsAdmin />} />
